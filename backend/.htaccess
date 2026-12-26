@@ -1,0 +1,14 @@
+﻿# Prevent directory listing
+Options -Indexes
+
+# Protect uploads directory
+<FilesMatch "\.(php|php3|php4|php5|phtml)$">
+    Order Allow,Deny
+    Deny from all
+</FilesMatch>
+
+# Allow API files
+<Files "*.php">
+    Order Allow,Deny
+    Allow from all
+</Files>
