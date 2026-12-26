@@ -28,9 +28,14 @@ $allowed = ["name","email","phone","alternate_phone","date_of_birth","gender","o
 if ($authUser["role"] === "admin") $allowed = array_merge($allowed, ["flat_id","resident_type","move_in_date","move_out_date","aadhaar_number","is_active"]);
 
 $stringFields = ["name","email","phone","alternate_phone","occupation","emergency_contact_name","emergency_contact_phone","notes","aadhaar_number"];
+$nullableFields = ["date_of_birth","move_in_date","move_out_date","gender"];
 foreach ($allowed as $f) {
-    if (isset($body[$f])) {
-        $val = in_array($f, $stringFields, true) ? sanitize((string)$body[$f]) : $body[$f];
+    if (array_key_exists($f, $body)) {
+        if (in_array($f, $nullableFields, true)) {
+            $val = ($body[$f] === "" || $body[$f] === null) ? null : $body[$f];
+        } else {
+            $val = in_array($f, $stringFields, true) ? sanitize((string)($body[$f] ?? "")) : $body[$f];
+        }
         if ($f === "email" && !empty($val) && !filter_var($val, FILTER_VALIDATE_EMAIL)) {
             sendError("Invalid email format.");
         }

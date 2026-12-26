@@ -14,6 +14,60 @@ const INIT_FORM = {
   emergency_contact_name: "", emergency_contact_phone: "", notes: "",
 };
 
+function ResidentField({ label, name, type = "text", required, options, form, setForm, formErrors }) {
+  return (
+    <div className="form-group">
+      <label htmlFor={`res-${name}`}>{label}{required && " *"}</label>
+      {options ? (
+        <select id={`res-${name}`} value={form[name] ?? ""} onChange={(e) => setForm((prev) => ({ ...prev, [name]: e.target.value }))}>
+          <option value="">Select {label}</option>
+          {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      ) : (
+        <input id={`res-${name}`} type={type} value={form[name] ?? ""} onChange={(e) => setForm((prev) => ({ ...prev, [name]: e.target.value }))} />
+      )}
+      {formErrors[name] && <div className="form-error">{formErrors[name]}</div>}
+    </div>
+  );
+}
+
+function ResidentFormFields({ form, setForm, formErrors, flats }) {
+  const fieldProps = { form, setForm, formErrors };
+  return (
+    <>
+      <ResidentField label="Flat" name="flat_id" required options={flats.map((f) => ({ value: f.id, label: `${f.building_name} - ${f.wing} - ${f.flat_number}` }))} {...fieldProps} />
+      <div className="form-row">
+        <ResidentField label="Full Name" name="name" required {...fieldProps} />
+        <ResidentField label="Phone" name="phone" required {...fieldProps} />
+      </div>
+      <div className="form-row">
+        <ResidentField label="Email" name="email" type="email" {...fieldProps} />
+        <ResidentField label="Alternate Phone" name="alternate_phone" {...fieldProps} />
+      </div>
+      <div className="form-row">
+        <ResidentField label="Resident Type" name="resident_type" options={[{ value: "owner", label: "Owner" }, { value: "tenant", label: "Tenant" }]} {...fieldProps} />
+        <ResidentField label="Gender" name="gender" options={[{ value: "male", label: "Male" }, { value: "female", label: "Female" }, { value: "other", label: "Other" }]} {...fieldProps} />
+      </div>
+      <div className="form-row">
+        <ResidentField label="Date of Birth" name="date_of_birth" type="date" {...fieldProps} />
+        <ResidentField label="Move-in Date" name="move_in_date" type="date" {...fieldProps} />
+      </div>
+      <div className="form-row">
+        <ResidentField label="Occupation" name="occupation" {...fieldProps} />
+        <ResidentField label="Aadhaar Number" name="aadhaar_number" {...fieldProps} />
+      </div>
+      <div className="form-row">
+        <ResidentField label="Emergency Contact Name" name="emergency_contact_name" {...fieldProps} />
+        <ResidentField label="Emergency Contact Phone" name="emergency_contact_phone" {...fieldProps} />
+      </div>
+      <div className="form-group">
+        <label htmlFor="res-notes">Notes</label>
+        <textarea id="res-notes" rows={2} value={form.notes ?? ""} onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))} />
+      </div>
+    </>
+  );
+}
+
 export default function ResidentsPage() {
   const { toasts, addToast, removeToast } = useToast();
   const [residents, setResidents] = useState([]);
@@ -104,61 +158,14 @@ export default function ResidentsPage() {
 
   function openEdit(r) {
     setSelected(r);
-    setForm({ ...INIT_FORM, ...r });
+    const normalized = { ...INIT_FORM };
+    for (const k of Object.keys(INIT_FORM)) {
+      normalized[k] = r[k] ?? INIT_FORM[k];
+    }
+    setForm(normalized);
     setFormErrors({});
     setShowEdit(true);
   }
-
-  function F({ label, name, type = "text", required, options, half }) {
-    return (
-      <div className={`form-group${half ? "" : ""}`}>
-        <label htmlFor={`res-${name}`}>{label}{required && " *"}</label>
-        {options ? (
-          <select id={`res-${name}`} value={form[name]} onChange={(e) => setForm({ ...form, [name]: e.target.value })}>
-            <option value="">Select {label}</option>
-            {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
-        ) : (
-          <input id={`res-${name}`} type={type} value={form[name]} onChange={(e) => setForm({ ...form, [name]: e.target.value })} />
-        )}
-        {formErrors[name] && <div className="form-error">{formErrors[name]}</div>}
-      </div>
-    );
-  }
-
-  const ResidentForm = () => (
-    <>
-      <F label="Flat" name="flat_id" required options={flats.map((f) => ({ value: f.id, label: `${f.building_name} - ${f.wing} - ${f.flat_number}` }))} />
-      <div className="form-row">
-        <F label="Full Name" name="name" required />
-        <F label="Phone" name="phone" required />
-      </div>
-      <div className="form-row">
-        <F label="Email" name="email" type="email" />
-        <F label="Alternate Phone" name="alternate_phone" />
-      </div>
-      <div className="form-row">
-        <F label="Resident Type" name="resident_type" options={[{value:"owner",label:"Owner"},{value:"tenant",label:"Tenant"}]} />
-        <F label="Gender" name="gender" options={[{value:"male",label:"Male"},{value:"female",label:"Female"},{value:"other",label:"Other"}]} />
-      </div>
-      <div className="form-row">
-        <F label="Date of Birth" name="date_of_birth" type="date" />
-        <F label="Move-in Date" name="move_in_date" type="date" />
-      </div>
-      <div className="form-row">
-        <F label="Occupation" name="occupation" />
-        <F label="Aadhaar Number" name="aadhaar_number" />
-      </div>
-      <div className="form-row">
-        <F label="Emergency Contact Name" name="emergency_contact_name" />
-        <F label="Emergency Contact Phone" name="emergency_contact_phone" />
-      </div>
-      <div className="form-group">
-        <label htmlFor="res-notes">Notes</label>
-        <textarea id="res-notes" rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
-      </div>
-    </>
-  );
 
   return (
     <MainLayout pageTitle="Residents">
@@ -244,7 +251,7 @@ export default function ResidentsPage() {
           <button className="btn btn-secondary" onClick={() => setShowAdd(false)}>Cancel</button>
           <button className="btn btn-primary" onClick={handleCreate} disabled={saving}>{saving ? "Saving…" : "Create Resident"}</button>
         </>}>
-        <ResidentForm />
+        <ResidentFormFields form={form} setForm={setForm} formErrors={formErrors} flats={flats} />
       </Modal>
 
       {/* Edit Modal */}
@@ -253,7 +260,7 @@ export default function ResidentsPage() {
           <button className="btn btn-secondary" onClick={() => setShowEdit(false)}>Cancel</button>
           <button className="btn btn-primary" onClick={handleUpdate} disabled={saving}>{saving ? "Saving…" : "Update Resident"}</button>
         </>}>
-        <ResidentForm />
+        <ResidentFormFields form={form} setForm={setForm} formErrors={formErrors} flats={flats} />
       </Modal>
 
       {/* View Modal */}
